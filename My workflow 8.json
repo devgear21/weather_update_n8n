@@ -1,0 +1,185 @@
+{
+  "name": "My workflow 8",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * * "
+            },
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "1d97c6e4-cb6d-436c-add8-c354528bd80d",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        288,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $env.WEATHER_CITY || 'New York' }}"
+            },
+            {
+              "name": "appid",
+              "value": "=f666f82e77235ac40de0363d88d9e575"
+            },
+            {
+              "name": "units",
+              "value": "metric"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3c5225bb-03bc-4987-a4a4-7b40a4864ad8",
+      "name": "Get Weather Data",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        496,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://zenquotes.io/api/today",
+        "options": {}
+      },
+      "id": "545af212-0845-4ace-9e60-db3fc9e36f00",
+      "name": "Get Daily Quote",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        496,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Process weather and quote data to create email content\nconst weather = $input.first().json;\nconst quote = $input.last().json[0];\n\n// Format temperature\nconst temp = Math.round(weather.main.temp);\nconst feelsLike = Math.round(weather.main.feels_like);\n\n// Format weather description\nconst description = weather.weather[0].description\n  .split(' ')\n  .map(word => word.charAt(0).toUpperCase() + word.slice(1))\n  .join(' ');\n\n// Get current date\nconst today = new Date().toLocaleDateString('en-US', {\n  weekday: 'long',\n  year: 'numeric',\n  month: 'long',\n  day: 'numeric'\n});\n\n// Create email subject\nconst subject = `🌤️ Your Daily Weather & Motivation - ${today}`;\n\n// Create email body with HTML formatting\nconst emailBody = `\n<html>\n<head>\n  <style>\n    body { font-family: Arial, sans-serif; margin: 20px; background-color: #f5f5f5; }\n    .container { max-width: 600px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }\n    .header { text-align: center; color: #2c3e50; margin-bottom: 30px; }\n    .weather-section { background: linear-gradient(135deg, #74b9ff, #0984e3); color: white; padding: 20px; border-radius: 8px; margin-bottom: 25px; }\n    .weather-temp { font-size: 48px; font-weight: bold; margin: 10px 0; }\n    .weather-details { font-size: 16px; opacity: 0.9; }\n    .quote-section { background: linear-gradient(135deg, #fd79a8, #e84393); color: white; padding: 20px; border-radius: 8px; margin-bottom: 25px; }\n    .quote-text { font-size: 20px; font-style: italic; margin-bottom: 10px; }\n    .quote-author { font-size: 16px; text-align: right; opacity: 0.9; }\n    .footer { text-align: center; color: #7f8c8d; font-size: 14px; margin-top: 30px; }\n    .emoji { font-size: 24px; }\n  </style>\n</head>\n<body>\n  <div class=\"container\">\n    <div class=\"header\">\n      <h1>🌅 Good Morning!</h1>\n      <p>Your daily dose of weather and motivation for <strong>${today}</strong></p>\n    </div>\n    \n    <div class=\"weather-section\">\n      <div style=\"text-align: center;\">\n        <div class=\"emoji\">🌤️</div>\n        <h2>Weather in ${weather.name}, ${weather.sys.country}</h2>\n        <div class=\"weather-temp\">${temp}°C</div>\n        <div class=\"weather-details\">\n          <p><strong>${description}</strong></p>\n          <p>Feels like ${feelsLike}°C</p>\n          <p>Humidity: ${weather.main.humidity}%</p>\n          <p>Wind: ${weather.wind.speed} m/s</p>\n        </div>\n      </div>\n    </div>\n    \n    <div class=\"quote-section\">\n      <div style=\"text-align: center;\">\n        <div class=\"emoji\">💫</div>\n        <h2>Your Daily Motivation</h2>\n        <div class=\"quote-text\">\"${quote.q}\"</div>\n        <div class=\"quote-author\">— ${quote.a}</div>\n      </div>\n    </div>\n    \n    <div class=\"footer\">\n      <p>Have a wonderful day! 🌟</p>\n      <p><em>Generated automatically by your Daily Weather & Motivation Bot</em></p>\n    </div>\n  </div>\n</body>\n</html>\n`;\n\nreturn {\n  subject: subject,\n  html: emailBody,\n  weatherData: weather,\n  quoteData: quote\n};"
+      },
+      "id": "18580b79-a58b-409d-b5a6-3cbffce15cea",
+      "name": "Format Email Content",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SMTP_FROM_EMAIL }}",
+        "toEmail": "={{ $env.SMTP_TO_EMAIL }}",
+        "subject": "={{ $json.subject }}",
+        "options": {}
+      },
+      "id": "601108a2-73b7-4f32-abac-087858507b62",
+      "name": "Send Daily Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        944,
+        208
+      ],
+      "webhookId": "6de50b08-8821-4739-a4af-a3239bd58fb4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get Weather Data",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Daily Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Weather Data": {
+      "main": [
+        [
+          {
+            "node": "Format Email Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Daily Quote": {
+      "main": [
+        [
+          {
+            "node": "Format Email Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Email Content": {
+      "main": [
+        [
+          {
+            "node": "Send Daily Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "83727cbd-6852-4ac6-bb70-028e7ee48f34",
+  "meta": {
+    "instanceId": "0009253c1c7d442cb6104fcc0e76291ceed6475c2ec2b1e461d90121904b3ebe"
+  },
+  "id": "0bsRcQqbogLgXvyF",
+  "tags": [
+    {
+      "createdAt": "2025-08-06T19:16:05.587Z",
+      "updatedAt": "2025-08-06T19:16:05.587Z",
+      "id": "4rYUgJSe9RzNwS5c",
+      "name": "automation"
+    },
+    {
+      "createdAt": "2025-08-06T19:16:05.633Z",
+      "updatedAt": "2025-08-06T19:16:05.633Z",
+      "id": "ceNjugyi77zS4Znv",
+      "name": "email"
+    },
+    {
+      "createdAt": "2025-08-06T19:16:05.609Z",
+      "updatedAt": "2025-08-06T19:16:05.609Z",
+      "id": "d2IORloziJHrREYV",
+      "name": "weather"
+    }
+  ]
+}
